@@ -13,6 +13,7 @@ Tips:
 - Keep writes idempotent: always write the full array to disk.
 - Use environment variable SHIP1_DATA_PATH to override the default path.
 """
+
 from __future__ import annotations
 import json, os, time
 from pathlib import Path
@@ -20,14 +21,17 @@ from typing import List, Dict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
+
 def _default_data_path() -> Path:
     env = os.environ.get("SHIP1_DATA_PATH")
     if env:
         return Path(env)
     return REPO_ROOT / "data" / "log.json"
 
+
 def data_path() -> Path:
-    """Return the Path to the JSON log file, creating the folder/file if needed."""
+    """Return the Path to the JSON log file, creating the folder/file
+    if needed."""
     p = _default_data_path()
     # Create parent folder if it doesn't exist
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -35,6 +39,7 @@ def data_path() -> Path:
     if not p.exists():
         p.write_text("[]", encoding="utf-8")
     return p
+
 
 def load_entries() -> List[Dict]:
     """Return a list of entries (newest first)."""
@@ -45,32 +50,48 @@ def load_entries() -> List[Dict]:
     except (json.JSONDecodeError, FileNotFoundError):
         return []
 
+
 def save_entries(data: List[Dict]) -> None:
     """Write the full list back to disk (pretty-printed JSON)."""
     p = data_path()
     p.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
+
 def add_entry(text: str) -> None:
     """Insert a new entry at the start of the list with current timestamp."""
     # TODO: Implement enhanced timestamp formatting
-    # - Use time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()) for readable format
+    # - Use time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+    # for readable format
     # - Create new_entry dict with "t" (timestamp) and "v" (text) keys
     # - Insert at beginning of entries list (newest first)
     # - Save the updated entries
-    raise NotImplementedError
+    timestamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+    new_entry = {"t": timestamp, "v": text}
+    entries = load_entries()
+    entries.insert(0, new_entry)
+    save_entries(entries)
+
 
 def clear_entries() -> None:
     """Erase all entries (write an empty list)."""
     save_entries([])
+
 
 def delete_entry(index: int) -> bool:
     """Delete an entry by its 1-based index. Returns True if successful."""
     # TODO: Implement delete functionality
     # - Load current entries
     # - Check if index is valid (1 <= index <= len(entries))
-    # - If valid: remove entry at index-1 (convert to 0-based), save, return True
+    # - If valid: remove entry at index-1 (convert to 0-based),
+    # save, return True
     # - If invalid: return False
-    raise NotImplementedError
+    entries = load_entries()
+    if 1 <= index <= len(entries):
+        entries.pop(index - 1)
+        save_entries(entries)
+        return True
+    return False
+
 
 def search_entries(query: str) -> List[Dict]:
     """Search for entries containing the query text (case-insensitive)."""
@@ -79,4 +100,7 @@ def search_entries(query: str) -> List[Dict]:
     # - Convert query to lowercase for case-insensitive search
     # - Filter entries where query appears in entry["v"] (also lowercase)
     # - Return list of matching entries
-    raise NotImplementedError
+    entries = load_entries()
+    query_lower = query.lower()
+    results = [e for e in entries if query_lower in e["v"].lower()]
+    return results

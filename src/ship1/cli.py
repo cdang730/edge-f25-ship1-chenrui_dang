@@ -1,9 +1,18 @@
 import argparse, sys
-from .storage import add_entry, load_entries, clear_entries, delete_entry, search_entries
+from .storage import (
+    add_entry,
+    load_entries,
+    clear_entries,
+    delete_entry,
+    search_entries,
+)
 from .stats import mean_length
 
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="ship1", description="Edge Labs — Ship Log (Python) - Enhanced")
+    parser = argparse.ArgumentParser(
+        prog="ship1", description="Edge Labs — Ship Log (Python) - Enhanced"
+    )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_add = sub.add_parser("add", help="add a new entry")
@@ -42,8 +51,8 @@ def main(argv=None):
         # TODO: Update list command to show numbered entries with timestamps
         # - Use enumerate(entries, 1) to get 1-based numbering
         # - Format: "{i}. {e['t']} — {e['v']}"
-        for e in entries:
-            print(f"{e['t']} — {e['v']}")
+        for i, e in enumerate(entries, 1):
+            print(f"{i}. {e['t']} - {e['v']}")
         return 0
 
     if ns.cmd == "clear":
@@ -70,19 +79,32 @@ def main(argv=None):
         # - Call delete_entry(ns.index)
         # - If successful: print "Deleted entry {ns.index}" and return 0
         # - If failed: print error message to stderr and return 1
-        print("Delete command not implemented yet")
-        return 1
+        if delete_entry(ns.index):
+            print(f"Deleted entry {ns.index}")
+            return 0
+        else:
+            print(f"Error: No entry at index {ns.index}", file=sys.stderr)
+            return 1
 
     if ns.cmd == "search":
         # TODO: Implement search command
         # - Call search_entries(ns.query)
-        # - If no results: print "No entries found containing '{ns.query}'" and return 0
+        # - If no results: print "No entries found containing '{ns.query}'"
+        # and return 0
         # - If results found: print count and list each result with numbering
-        print("Search command not implemented yet")
-        return 1
+        if search_entries(ns.query):
+            results = search_entries(ns.query)
+            if not results:
+                print(f"No entries found containing '{ns.query}'")
+                return 0
+            print(f"Found {len(results)} entries:")
+            for i, e in enumerate(results, 1):
+                print(f"{i}. {e['t']} – {e['v']}")
+                return 0
 
     parser.print_help()
     return 2
+
 
 if __name__ == "__main__":
     sys.exit(main())
